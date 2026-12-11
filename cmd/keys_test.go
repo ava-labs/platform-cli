@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/ava-labs/avalanchego/ids"
+	"github.com/ava-labs/platform-cli/pkg/wallet"
 )
 
 // Known addresses of the ewoq test key.
@@ -58,5 +59,27 @@ func TestFormatStoredPChainAddresses(t *testing.T) {
 					tt.stored, mainnet, testnet, tt.wantMainnet, tt.wantTestnet)
 			}
 		})
+	}
+}
+
+func TestPrintPublicKeyAddresses(t *testing.T) {
+	const compressed = "0327448e78ffa8cdb24cf19be0204ad954b1bdb4db8c51183534c1eecf2ebd094e"
+	const uncompressed = "0427448e78ffa8cdb24cf19be0204ad954b1bdb4db8c51183534c1eecf2ebd094e28644a0982c69420f823dafe7a062dc9fd4d894be33d088fb02e63ab61710ccb"
+
+	for _, input := range []string{compressed, "0x" + uncompressed} {
+		pub, err := wallet.ParsePublicKey(input)
+		if err != nil {
+			t.Fatalf("ParsePublicKey(%q) error = %v", input, err)
+		}
+
+		var buf bytes.Buffer
+		printPublicKeyAddresses(&buf, pub)
+		want := "  Public key:         0x" + compressed + "\n" +
+			"  P-Chain (mainnet):  " + ewoqPMainnet + "\n" +
+			"  P-Chain (testnet):  " + ewoqPFuji + "\n" +
+			"  EVM:                0x8db97C7cEcE249c2b98bDC0226Cc4C2A57BF52FC\n"
+		if got := buf.String(); got != want {
+			t.Errorf("printPublicKeyAddresses() for %q =\n%s\nwant\n%s", input, got, want)
+		}
 	}
 }
