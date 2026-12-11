@@ -83,3 +83,48 @@ func TestPrintPublicKeyAddresses(t *testing.T) {
 		}
 	}
 }
+
+func TestKeysAddressCmd(t *testing.T) {
+	const compressed = "0327448e78ffa8cdb24cf19be0204ad954b1bdb4db8c51183534c1eecf2ebd094e"
+
+	tests := []struct {
+		name      string
+		publicKey string
+		args      []string
+		wantOut   string
+		wantErr   string
+	}{
+		{name: "valid key", publicKey: "0x" + compressed, wantOut: "P-Chain (mainnet):  " + ewoqPMainnet},
+		{name: "missing flag", wantErr: "--public-key is required"},
+		{name: "invalid key", publicKey: "0x0327448e", wantErr: "--public-key: invalid public key length"},
+		{name: "positional argument", publicKey: compressed, args: []string{"extra"}, wantErr: "unknown command"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			old := keyPublicKey
+			t.Cleanup(func() { keyPublicKey = old })
+			keyPublicKey = tt.publicKey
+
+			var buf bytes.Buffer
+			keysAddressCmd.SetOut(&buf)
+			t.Cleanup(func() { keysAddressCmd.SetOut(nil) })
+
+			err := keysAddressCmd.Args(keysAddressCmd, tt.args)
+			if err == nil {
+				err = keysAddressCmd.RunE(keysAddressCmd, tt.args)
+			}
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("keys address error = %v, want error with %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("keys address error = %v", err)
+			}
+			if !strings.Contains(buf.String(), tt.wantOut) {
+				t.Errorf("keys address output missing %q\noutput:\n%s", tt.wantOut, buf.String())
+			}
+		})
+	}
+}

@@ -12,10 +12,11 @@ import (
 
 // Known public key and EVM address of the ewoq test key.
 const (
-	ewoqPubCompressed   = "0327448e78ffa8cdb24cf19be0204ad954b1bdb4db8c51183534c1eecf2ebd094e"
-	ewoqPubUncompressed = "0427448e78ffa8cdb24cf19be0204ad954b1bdb4db8c51183534c1eecf2ebd094e28644a0982c69420f823dafe7a062dc9fd4d894be33d088fb02e63ab61710ccb"
-	ewoqPubCB58         = "78XaCk8DiXr1YRrqxHPauYsVgArxr3KG7Ymosf1KKPmgzAQo6i"
-	ewoqEVM             = "0x8db97C7cEcE249c2b98bDC0226Cc4C2A57BF52FC"
+	ewoqPubCompressed       = "0327448e78ffa8cdb24cf19be0204ad954b1bdb4db8c51183534c1eecf2ebd094e"
+	ewoqPubUncompressed     = "0427448e78ffa8cdb24cf19be0204ad954b1bdb4db8c51183534c1eecf2ebd094e28644a0982c69420f823dafe7a062dc9fd4d894be33d088fb02e63ab61710ccb"
+	ewoqPubCB58             = "78XaCk8DiXr1YRrqxHPauYsVgArxr3KG7Ymosf1KKPmgzAQo6i"
+	ewoqPubUncompressedCB58 = "3Q78aZXh2e5jTrmWAoGNCWPT2FgQRdQGVJRJpdBrNT7tvTZb2wBZzw5ZyDT3yiSvU6m2b8z2F8PGbAZijm3bVwBAHRmqrZ"
+	ewoqEVM                 = "0x8db97C7cEcE249c2b98bDC0226Cc4C2A57BF52FC"
 )
 
 func TestParsePublicKey(t *testing.T) {
@@ -51,10 +52,14 @@ func TestParsePublicKey(t *testing.T) {
 		{name: "uncompressed hex", input: ewoqPubUncompressed},
 		{name: "uncompressed hex with 0x", input: "0x" + ewoqPubUncompressed},
 		{name: "compressed cb58", input: ewoqPubCB58},
+		{name: "uncompressed cb58", input: ewoqPubUncompressedCB58},
 		{name: "empty", input: "", wantErr: "public key is empty"},
 		{name: "spaces only", input: "   ", wantErr: "public key is empty"},
 		{name: "bad hex with 0x", input: "0xzz", wantErr: "failed to decode hex public key"},
-		{name: "not hex and not cb58", input: "not-a-key", wantErr: "tried hex and CB58"},
+		{name: "not hex and not cb58", input: "not-a-key", wantErr: "not hex"},
+		{name: "odd length hex", input: ewoqPubCompressed + "a", wantErr: "odd length hex string"},
+		{name: "hybrid format byte 0x06", input: "06" + ewoqPubUncompressed[2:], wantErr: "must start with 0x04, got 0x06"},
+		{name: "hybrid format byte 0x07", input: "07" + ewoqPubUncompressed[2:], wantErr: "must start with 0x04, got 0x07"},
 		{name: "32 bytes", input: ewoqPubCompressed[2:], wantErr: "got 32"},
 		{name: "64 bytes without prefix", input: ewoqPubUncompressed[2:], wantErr: "got 64"},
 		{name: "66 bytes", input: ewoqPubUncompressed + "00", wantErr: "got 66"},

@@ -30,6 +30,12 @@ func ParsePublicKey(keyStr string) (*secp256k1.PublicKey, error) {
 		)
 	}
 
+	// ParsePubKey also accepts the hybrid format (0x06 or 0x07). Accept only
+	// the standard uncompressed format byte (0x04) for a 65-byte key.
+	if len(keyBytes) == dsecp.PubKeyBytesLenUncompressed && keyBytes[0] != dsecp.PubKeyFormatUncompressed {
+		return nil, fmt.Errorf("not a valid secp256k1 public key: a 65-byte key must start with 0x04, got 0x%02x", keyBytes[0])
+	}
+
 	// ParsePubKey checks the format byte and that the point is on the curve.
 	parsed, err := dsecp.ParsePubKey(keyBytes)
 	if err != nil {
@@ -59,12 +65,13 @@ func decodePublicKey(keyStr string) ([]byte, error) {
 		return keyBytes, nil
 	}
 
-	if keyBytes, err := hex.DecodeString(keyStr); err == nil {
+	keyBytes, hexErr := hex.DecodeString(keyStr)
+	if hexErr == nil {
 		return keyBytes, nil
 	}
-	keyBytes, err := cb58.Decode(keyStr, dsecp.PubKeyBytesLenUncompressed)
-	if err != nil {
-		return nil, fmt.Errorf("failed to decode public key (tried hex and CB58): %w", err)
+	keyBytes, cb58Err := cb58.Decode(keyStr, dsecp.PubKeyBytesLenUncompressed)
+	if cb58Err != nil {
+		return nil, fmt.Errorf("failed to decode public key: not hex (%v) and not CB58: %w", hexErr, cb58Err)
 	}
 	return keyBytes, nil
 }

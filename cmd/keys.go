@@ -459,6 +459,7 @@ Give it as hex, with or without 0x, or as CB58.
 Examples:
   platform-cli keys address --public-key 0x0327448e78ffa8cdb24cf19be0204ad954b1bdb4db8c51183534c1eecf2ebd094e
   platform-cli keys address --public-key 0427448e78ffa8cdb24cf19be0204ad954b1bdb4db8c51183534c1eecf2ebd094e28644a0982c69420f823dafe7a062dc9fd4d894be33d088fb02e63ab61710ccb`,
+	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if keyPublicKey == "" {
 			return fmt.Errorf("--public-key is required")
