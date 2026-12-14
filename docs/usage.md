@@ -44,6 +44,7 @@ platform-cli keys export --name <name> --output-file <path> [--format cb58|hex]
 platform-cli keys export --name <name> --unsafe-stdout [--format cb58|hex]  # discouraged
 platform-cli keys delete --name <name> [--force]
 platform-cli keys default [--name <name>]
+platform-cli keys address --public-key <hex|cb58>
 ```
 
 `keys generate` and `keys import` print the P-Chain address for mainnet and for the Fuji testnet. `keys list --show-addresses` shows the same two columns.
@@ -56,6 +57,19 @@ Key generated successfully!
   EVM:                0x8db97C7cEcE249c2b98bDC0226Cc4C2A57BF52FC
   Encrypted:          true
   Default:            yes
+```
+
+`keys address` shows the addresses of a secp256k1 public key. It does not use a private key, the keystore, or the network. The public key can be compressed (33 bytes) or uncompressed (65 bytes). Give it as hex, with or without `0x`, or as CB58. The EVM address is the C-Chain address.
+
+```bash
+platform-cli keys address --public-key 0x0327448e78ffa8cdb24cf19be0204ad954b1bdb4db8c51183534c1eecf2ebd094e
+```
+
+```text
+  Public key:         0x0327448e78ffa8cdb24cf19be0204ad954b1bdb4db8c51183534c1eecf2ebd094e
+  P-Chain (mainnet):  P-avax18jma8ppw3nhx5r4ap8clazz0dps7rv5ukulre5
+  P-Chain (testnet):  P-fuji18jma8ppw3nhx5r4ap8clazz0dps7rv5u6wmu4t
+  EVM:                0x8db97C7cEcE249c2b98bDC0226Cc4C2A57BF52FC
 ```
 
 ### Wallet

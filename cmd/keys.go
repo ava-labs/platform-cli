@@ -3,6 +3,7 @@ package cmd
 import (
 	"bufio"
 	"crypto/subtle"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"text/tabwriter"
 
 	"github.com/ava-labs/avalanchego/ids"
+	"github.com/ava-labs/avalanchego/utils/crypto/secp256k1"
 	"github.com/ava-labs/platform-cli/pkg/keystore"
 	"github.com/ava-labs/platform-cli/pkg/wallet"
 	"github.com/spf13/cobra"
@@ -33,6 +35,7 @@ var (
 	showAddrs       bool
 	keyExportUnsafe bool
 	keyExportFile   string
+	keyPublicKey    string
 )
 
 var keysCmd = &cobra.Command{
@@ -48,7 +51,8 @@ Subcommands:
   generate  Generate a new random key
   list      List all stored keys
   export    Export a key (show private key)
-  delete    Remove a stored key`,
+  delete    Remove a stored key
+  address   Show the addresses of a public key`,
 	RunE: requireSubcommand,
 }
 
@@ -440,6 +444,47 @@ Examples:
 	},
 }
 
+var keysAddressCmd = &cobra.Command{
+	Use:   "address",
+	Short: "Show the addresses of a public key",
+	Long: `Show the addresses of a secp256k1 public key.
+
+This command does not use a private key, the keystore, or the network.
+It prints the P-Chain address for mainnet and for the Fuji testnet, and the
+EVM address. The EVM address is the C-Chain address.
+
+The public key can be compressed (33 bytes) or uncompressed (65 bytes).
+Give it as hex, with or without 0x, or as CB58.
+
+Examples:
+  platform-cli keys address --public-key 0x0327448e78ffa8cdb24cf19be0204ad954b1bdb4db8c51183534c1eecf2ebd094e
+  platform-cli keys address --public-key 0427448e78ffa8cdb24cf19be0204ad954b1bdb4db8c51183534c1eecf2ebd094e28644a0982c69420f823dafe7a062dc9fd4d894be33d088fb02e63ab61710ccb`,
+	Args: cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		if keyPublicKey == "" {
+			return fmt.Errorf("--public-key is required")
+		}
+		pub, err := wallet.ParsePublicKey(keyPublicKey)
+		if err != nil {
+			return fmt.Errorf("--public-key: %w", err)
+		}
+		printPublicKeyAddresses(cmd.OutOrStdout(), pub)
+		return nil
+	},
+}
+
+// printPublicKeyAddresses writes the result of keys address. It prints the
+// compressed public key, the P-Chain address for mainnet and for the Fuji
+// testnet, and the EVM address.
+func printPublicKeyAddresses(out io.Writer, pub *secp256k1.PublicKey) {
+	pAddr, evmAddr := wallet.DeriveAddressesFromPublicKey(pub)
+	mainnet, testnet := wallet.FormatPChainAddresses(pAddr)
+	fmt.Fprintf(out, "  Public key:         0x%s\n", hex.EncodeToString(pub.Bytes()))
+	fmt.Fprintf(out, "  P-Chain (mainnet):  %s\n", mainnet)
+	fmt.Fprintf(out, "  P-Chain (testnet):  %s\n", testnet)
+	fmt.Fprintf(out, "  EVM:                %s\n", evmAddr)
+}
+
 var keysDefaultCmd = &cobra.Command{
 	Use:   "default",
 	Short: "Set or show the default key",
@@ -542,6 +587,7 @@ func init() {
 	keysCmd.AddCommand(keysExportCmd)
 	keysCmd.AddCommand(keysDeleteCmd)
 	keysCmd.AddCommand(keysDefaultCmd)
+	keysCmd.AddCommand(keysAddressCmd)
 
 	// Import flags
 	keysImportCmd.Flags().StringVar(&keyName, "name", "", "Name for the key (required)")
@@ -566,4 +612,7 @@ func init() {
 
 	// Default flags
 	keysDefaultCmd.Flags().StringVar(&keyName, "name", "", "Name of the key to set as default")
+
+	// Address flags
+	keysAddressCmd.Flags().StringVar(&keyPublicKey, "public-key", "", "secp256k1 public key: hex (33 or 65 bytes, 0x optional) or CB58 (required)")
 }
